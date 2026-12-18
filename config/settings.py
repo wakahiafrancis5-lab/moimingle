@@ -14,7 +14,9 @@ def _load_env():
 _load_env()
 
 SECRET_KEY = os.environ.get('SECRET_KEY', 'moimingle-dev-key-change-me-in-production')
-DEBUG = os.environ.get('DEBUG', '1') == '1'
+# On Railway the app runs in production mode unless DEBUG is explicitly turned on.
+ON_RAILWAY = bool(os.environ.get('RAILWAY_PROJECT_ID') or os.environ.get('RAILWAY_ENVIRONMENT_NAME') or os.environ.get('RAILWAY_PUBLIC_DOMAIN'))
+DEBUG = os.environ.get('DEBUG', '0' if ON_RAILWAY else '1').strip().lower() in ('1', 'true', 'yes')
 from django.core.exceptions import ImproperlyConfigured
 if not DEBUG and SECRET_KEY.startswith('moimingle-dev-key'):
     raise ImproperlyConfigured('Set a real SECRET_KEY environment variable when DEBUG=0.')
@@ -101,8 +103,17 @@ STORAGES = {
     'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
 }
 
-if not DEBUG:
+# Serve CSS/JS ourselves (needed because Daphne does not serve static files in production).
+# USE_FINDERS makes it work even if collectstatic did not run.
+try:
+    import whitenoise  # noqa: F401
     MIDDLEWARE.insert(1, 'whitenoise.middleware.WhiteNoiseMiddleware')
-    STORAGES['staticfiles']['BACKEND'] = 'whitenoise.storage.CompressedStaticFilesStorage'
+    WHITENOISE_USE_FINDERS = True
+    WHITENOISE_AUTOREFRESH = DEBUG
+    if not DEBUG:
+        STORAGES['staticfiles']['BACKEND'] = 'whitenoise.storage.CompressedStaticFilesStorage'
+except ImportError:
+    pass
+if not DEBUG:
     if not USE_SUPABASE:
         raise ImproperlyConfigured('Production needs SUPABASE_URL and SUPABASE_SERVICE_KEY so photos are not lost on redeploy.')
