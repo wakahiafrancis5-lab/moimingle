@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% block title %}Discover · MOIMINGLE{% endblock %}
+{% block content %}
+<main class="disc">
+  <a class="btn btn-ghost sm" href="{% url 'filters' %}" style="justify-self:end">Filters</a>
+  <div id="deck" class="deck" aria-live="polite"></div>
+  <div id="empty" class="empty" hidden>
+    <h2>You've seen everyone for now.</h2>
+    <p>New students join all the time. Check who already likes you, or look at your matches.</p>
+    <div class="cta-row" style="justify-content:center;margin-top:18px"><a class="btn btn-primary" href="{% url 'likes' %}">See who likes you</a><a class="btn btn-ghost" href="{% url 'matches' %}">Matches</a></div>
+  </div>
+  <div class="actions" id="actions">
+    <button class="rnd pass" data-act="pass" aria-label="Pass">&#10005;</button>
+    <button class="rnd super" data-act="super" aria-label="Super like"><span>&#9733;</span><small id="sl">{{ supers_left }}</small></button>
+    <button class="rnd like" data-act="like" aria-label="Like">&#9829;</button>
+  </div>
+  <p class="fine" style="text-align:center">Drag a card, tap the photo to see more, or use the buttons. Super likes left today: <b id="sl2">{{ supers_left }}</b></p>
+</main>
+
+<div class="modal" id="match" hidden>
+  <div class="modal-in">
+    <h2>It's a match!</h2>
+    <div class="pair"><img id="m-me" alt=""><img id="m-them" alt=""></div>
+    <p id="m-text"></p>
+    <div class="cta-row" style="justify-content:center"><a class="btn btn-primary" id="m-chat" href="{% url 'matches' %}">Send a message</a><button class="btn btn-ghost" id="m-close">Keep swiping</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function(){
+  var CSRF='{{ csrf_token }}';
+  var deck=document.getElementById('deck'), empty=document.getElementById('empty'), actions=document.getElementById('actions');
+  var queue=[], seen={}, loading=false, exhausted=false, supers={{ supers_left }}, busy=false;
+
+  function toast(t){var el=document.getElementById('toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){el.hidden=true},3000)}
+  function setSupers(n){supers=n;document.getElementById('sl').textContent=n;document.getElementById('sl2').textContent=n}
+
+  async function load(){
+    if(loading||exhausted) return; loading=true;
+    try{
+      var d=await (await fetch('/api/candidates/')).json(), added=0;
+      d.users.forEach(function(u){ if(!seen[u.id]){seen[u.id]=1;queue.push(u);added++} });
+      setSupers(d.supers_left);
+      if(!added) exhausted=true;
+    }catch(e){toast('Could not load people. Check your connection.')}
+    loading=false; render();
+  }
+
+  function el(tag,cls,txt){var e=document.createElement(tag); if(cls)e.className=cls; if(txt!==undefined)e.textContent=txt; return e}
+
+  function makeCard(u){
+    var c=el('div','card'); c.dataset.id=u.id;
+    var idx=0, img=el('img','cphoto'); img.alt='Photo of '+u.name; img.draggable=false;
+    img.src=u.photos[0]||''; c.appendChild(img);
+    var dots=el('div','dots'); u.photos.forEach(function(_,i){dots.appendChild(el('i',i===0?'on':''))}); if(u.photos.length>1)c.appendChild(dots);
+    c.appendChild(el('div','stamp like-s','LIKE')); c.appendChild(el('div','stamp nope-s','NOPE'));
+    var info=el('div','cinfo');
+    var h=el('h2','',u.name+', '+u.age); if(u.verified){var v=el('span','vbadge','\u2713'); v.title='Verified'; h.appendChild(v)} info.appendChild(h);
+    info.appendChild(el('p','cmeta',[u.course,u.year].filter(Boolean).join(' - ')));
+    if(u.bio) info.appendChild(el('p','cbio',u.bio));
+    var ch=el('div','cchips'); u.interests.slice(0,5).forEach(function(i){ch.appendChild(el('span','',i))}); info.appendChild(ch);
+    c.appendChild(info);
+    c._cycle=function(dir){ if(u.photos.length<2)return; idx=(idx+dir+u.photos.length)%u.photos.length; img.src=u.photos[idx]; dots.querySelectorAll('i').forEach(function(d,i){d.className=i===idx?'on':''}) };
+    return c;
+  }
+
+  function render(){
+    deck.innerHTML='';
+    if(!queue.length){
+      actions.hidden=true; empty.hidden=!exhausted; if(!exhausted&&!loading) load(); return;
+    }
+    empty.hidden=true; actions.hidden=false;
+    queue.slice(0,3).reverse().forEach(function(u,i,arr){
+      var c=makeCard(u), depth=arr.length-1-i;
+      c.style.transform='scale('+(1-depth*0.04)+') translateY('+(depth*14)+'px)';
+      deck.appendChild(c);
+      if(depth===0) bindDrag(c);
+    });
+  }
+
+  function bindDrag(c){
+    var sx=0,sy=0,dx=0,drag=false,moved=false;
+    c.addEventListener('pointerdown',function(e){drag=true;moved=false;sx=e.clientX;sy=e.clientY;dx=0;c.setPointerCapture(e.pointerId);c.style.transition='none'});
+    c.addEventListener('pointermove',function(e){
+      if(!drag)return; dx=e.clientX-sx; if(Math.abs(dx)>6)moved=true;
+      c.style.transform='translateX('+dx+'px) rotate('+(dx/22)+'deg)';
+      c.querySelector('.like-s').style.opacity=Math.max(0,Math.min(1,dx/110));
+      c.querySelector('.nope-s').style.opacity=Math.max(0,Math.min(1,-dx/110));
+    });
+    function end(e){
+      if(!drag)return; drag=false; c.style.transition='transform .25s';
+      if(!moved){ var r=c.getBoundingClientRect(); c._cycle((e.clientX-r.left)>r.width/2?1:-1); return; }
+      if(dx>110) act('like'); else if(dx<-110) act('pass');
+      else{c.style.transform='';c.querySelector('.like-s').style.opacity=0;c.querySelector('.nope-s').style.opacity=0}
+    }
+    c.addEventListener('pointerup',end); c.addEventListener('pointercancel',end);
+  }
+
+  async function act(action){
+    if(busy||!queue.length) return;
+    if(action==='super'&&supers<=0){toast('No super likes left today. They refill tomorrow.');return}
+    busy=true;
+    var u=queue[0], top=deck.lastElementChild;
+    var dir=action==='pass'?-1:1;
+    if(top){top.style.transition='transform .3s,opacity .3s';
+      top.style.transform=action==='super'?'translateY(-700px) scale(1.05)':'translateX('+(dir*700)+'px) rotate('+(dir*25)+'deg)';top.style.opacity=0}
+    var data=null;
+    try{
+      var r=await fetch('/api/swipe/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':CSRF},body:JSON.stringify({user_id:u.id,action:action})});
+      data=await r.json();
+      if(!r.ok){toast(data.error||'Something went wrong'); if(top){top.style.transform='';top.style.opacity=1} busy=false; return}
+    }catch(e){toast('Network problem. Try again.'); if(top){top.style.transform='';top.style.opacity=1} busy=false; return}
+    queue.shift(); setSupers(data.supers_left);
+    setTimeout(function(){render(); busy=false; if(queue.length<4) load()},260);
+    if(data.matched){
+      document.getElementById('m-me').src=data.match.my_photo; document.getElementById('m-them').src=data.match.photo;
+      document.getElementById('m-text').textContent='You and '+data.match.name+' like each other.';
+      document.getElementById('m-chat').href=data.match.chat; document.getElementById('match').hidden=false;
+    }
+  }
+
+  document.querySelectorAll('.rnd').forEach(function(b){b.addEventListener('click',function(){act(b.dataset.act)})});
+  document.addEventListener('keydown',function(e){ if(e.key==='ArrowRight')act('like'); if(e.key==='ArrowLeft')act('pass'); });
+  document.getElementById('m-close').onclick=function(){document.getElementById('match').hidden=true};
+  load();
+})();
+</script>
+{% endblock %}

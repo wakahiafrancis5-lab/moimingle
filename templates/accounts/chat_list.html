@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Chat · MOIMINGLE{% endblock %}
+{% block content %}
+<main class="wrap">
+  <h1>Messages</h1>
+  <div class="nlist">
+  {% for r in rows %}
+    <a class="nitem crow {% if r.unread %}new{% endif %}" href="{% url 'chat_room' r.match.pk %}">
+      {% if r.other.profile.main_photo %}<img src="{{ r.other.profile.main_photo.url }}" alt="">{% else %}<i class="av"></i>{% endif %}
+      <div><b>{{ r.other.full_name }}{% if r.online %} <span class="dot on" title="Online"></span>{% endif %}</b>
+      <span>{% if r.last %}{% if r.last.sender_id == user.id %}You: {% endif %}{{ r.last.text|truncatechars:50 }}{% else %}Say hi, you matched!{% endif %}</span></div>
+      {% if r.unread %}<b class="pill">{{ r.unread }}</b>{% endif %}
+    </a>
+  {% empty %}
+    <p style="color:var(--muted)">No conversations yet. <a href="{% url 'discover' %}" style="color:var(--dusk)">Find a match</a>.</p>
+  {% endfor %}
+  </div>
+</main>
+{% endblock %}

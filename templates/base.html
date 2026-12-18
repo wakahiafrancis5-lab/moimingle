@@ -1,0 +1,46 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{% block title %}MOIMINGLE · Moi University{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600&family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/style.css' %}">
+{% if user.is_authenticated %}<script src="{% static 'js/live.js' %}" defer></script>{% endif %}
+</head>
+<body class="{% if user.is_authenticated %}authed{% endif %}">
+{% if messages %}<div class="msgs">{% for m in messages %}<div class="msg">{{ m }}</div>{% endfor %}</div>{% endif %}
+<header class="nav">
+  <a class="logo" href="/">moi<span>mingle</span></a>
+  <nav class="nav-links">
+    {% if user.is_authenticated %}
+      <a class="nav-link" href="{% url 'home' %}">Home</a>
+      <a class="nav-link" href="{% url 'discover' %}">Discover</a>
+      <a class="nav-link" href="{% url 'likes' %}">Likes</a>
+      <a class="nav-link" href="{% url 'matches' %}">Matches</a>
+      <a class="nav-link bell" href="{% url 'chat_list' %}">Chat<b data-badge="chat" {% if not msg_unread %}hidden{% endif %}>{{ msg_unread }}</b></a>
+      <a class="nav-link bell" href="{% url 'notifications' %}">Alerts<b data-badge="bell" {% if not unread_count %}hidden{% endif %}>{{ unread_count }}</b></a>
+      <a class="nav-link" href="{% url 'settings' %}">Me</a>
+      {% if user.is_staff %}<a class="btn btn-ghost sm" href="{% url 'dashboard' %}">Dashboard</a><a class="btn btn-ghost sm" href="/admin/">Admin</a>{% endif %}
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn btn-ghost sm" type="submit">Log out</button></form>
+    {% else %}
+      <a class="btn btn-ghost" href="{% url 'login' %}">Log in</a>
+      <a class="btn btn-primary" href="{% url 'register' %}">Join</a>
+    {% endif %}
+  </nav>
+</header>
+{% block content %}{% endblock %}
+{% if user.is_authenticated %}
+<nav class="tabbar" aria-label="Main">
+  <a href="{% url 'discover' %}" class="{% if request.resolver_match.url_name == 'discover' %}on{% endif %}">Discover</a>
+  <a href="{% url 'likes' %}" class="{% if request.resolver_match.url_name == 'likes' %}on{% endif %}">Likes</a>
+  <a href="{% url 'chat_list' %}" class="{% if request.resolver_match.url_name in 'chat_list chat_room matches' %}on{% endif %}">Chat<b data-badge="chat" {% if not msg_unread %}hidden{% endif %}>{{ msg_unread }}</b></a>
+  <a href="{% url 'notifications' %}" class="{% if request.resolver_match.url_name == 'notifications' %}on{% endif %}">Alerts<b data-badge="bell" {% if not unread_count %}hidden{% endif %}>{{ unread_count }}</b></a>
+  <a href="{% url 'settings' %}" class="{% if request.resolver_match.url_name in 'settings profile_edit filters' %}on{% endif %}">Me</a>
+</nav>
+{% endif %}
+<div id="live-toasts" aria-live="polite"></div>
+</body>
+</html>

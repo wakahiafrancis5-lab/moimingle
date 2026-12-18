@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% block title %}{{ other.full_name }} · Chat{% endblock %}
+{% block content %}
+<style>@media(max-width:860px){.tabbar{display:none}body.authed{padding-bottom:0}}</style>
+<main class="room">
+  <header class="rhead">
+    <a href="{% url 'chat_list' %}" class="back" aria-label="Back">&#8592;</a>
+    <a href="{% url 'profile_view' other.pk %}">{% if op.main_photo %}<img src="{{ op.main_photo.url }}" alt="">{% else %}<i class="av"></i>{% endif %}</a>
+    <div><b>{{ other.full_name }}{% if op.verified %} <span class="vbadge">&#10003;</span>{% endif %}</b>
+      <small id="status">{% if online %}Online{% elif op.last_seen %}Last seen {{ op.last_seen|timesince }} ago{% else %}Offline{% endif %}</small></div>
+    <span class="dot {% if online %}on{% endif %}" id="dot"></span>
+    <details class="more"><summary aria-label="More">&#8942;</summary>
+      <div class="menu"><a href="{% url 'report' other.pk %}">Report</a>
+      <form method="post" action="{% url 'block' other.pk %}" onsubmit="return confirm('Block this person? The chat will close.')">{% csrf_token %}<button type="submit">Block</button></form></div>
+    </details>
+  </header>
+
+  <div class="msgs-box" id="log">
+    {% for m in msgs %}
+    <div class="bub {% if m.sender_id == user.id %}mine{% else %}theirs{% endif %}" data-id="{{ m.id }}">
+      <span class="txt">{{ m.text }}</span>
+      <small class="mt">{{ m.created|date:"H:i" }}{% if m.sender_id == user.id %} <em class="st">{% if m.read_at %}Seen{% else %}Sent{% endif %}</em>{% endif %}</small>
+    </div>
+    {% endfor %}
+    {% if not msgs %}
+    <div class="ice" id="ice"><p>You matched with {{ other.full_name|truncatewords:1 }}. Break the ice:</p>
+      {% for i in icebreakers %}<button type="button" class="chip-btn">{{ i }}</button>{% endfor %}</div>
+    {% endif %}
+  </div>
+  <div class="typing" id="typing" hidden>{{ other.full_name|truncatewords:1 }} is typing...</div>
+
+  <div class="emo" id="emo" hidden>{% for e in "😀😂😍🥰😘😎🤗😉🔥❤️👍🙏🎉" %}<button type="button">{{ e }}</button>{% endfor %}</div>
+  <form class="composer" id="form" autocomplete="off">
+    <button type="button" class="ibtn" id="emoBtn" aria-label="Emoji">&#9786;</button>
+    <input id="box" maxlength="1000" placeholder="Type a message" aria-label="Message">
+    <button class="btn btn-primary sm" type="submit">Send</button>
+  </form>
+</main>
+<script>
+window.MM_CHAT={{ match.pk }};
+document.addEventListener('DOMContentLoaded',function(){
+  var ME={{ user.id }}, OTHER={{ other.pk }}, MATCH={{ match.pk }};
+  var log=document.getElementById('log'), box=document.getElementById('box'), typing=document.getElementById('typing');
+  var ws, tries=0, tTimer, sentTyping=false, hideT;
+  function down(){log.scrollTop=log.scrollHeight}
+  down();
+
+  function addMsg(m){
+    var ice=document.getElementById('ice'); if(ice) ice.remove();
+    var mine=m.sender===ME, d=document.createElement('div'); d.className='bub '+(mine?'mine':'theirs'); d.dataset.id=m.id;
+    var t=document.createElement('span'); t.className='txt'; t.textContent=m.text; d.appendChild(t);
+    var s=document.createElement('small'); s.className='mt'; s.textContent=m.time;
+    if(mine){var em=document.createElement('em'); em.className='st'; em.textContent=' Sent'; s.appendChild(em)}
+    d.appendChild(s); log.appendChild(d); down();
+  }
+  function send(o){ if(ws&&ws.readyState===1) ws.send(JSON.stringify(o)) }
+
+  function connect(){
+    var proto=location.protocol==='https:'?'wss://':'ws://';
+    ws=new WebSocket(proto+location.host+'/ws/chat/'+MATCH+'/');
+    ws.onopen=function(){tries=0; send({type:'read'})};
+    ws.onmessage=function(e){
+      var d=JSON.parse(e.data);
+      if(d.type==='message'){ addMsg(d); typing.hidden=true; if(d.sender!==ME) send({type:'read'}) }
+      else if(d.type==='typing' && d.sender!==ME){ typing.hidden=!d.typing; clearTimeout(hideT); if(d.typing) hideT=setTimeout(function(){typing.hidden=true},4000) }
+      else if(d.type==='blocked'){ box.disabled=true; box.placeholder='You can no longer message this person'; }
+      else if(d.type==='read' && d.reader!==ME){ d.ids.forEach(function(id){var b=log.querySelector('.bub[data-id="'+id+'"] .st'); if(b) b.textContent=' Seen'}) }
+    };
+    ws.onclose=function(ev){ if(ev.code===4403) return; setTimeout(connect,Math.min(1000*Math.pow(2,tries++),10000)) };
+  }
+  connect();
+
+  document.getElementById('form').addEventListener('submit',function(e){
+    e.preventDefault(); var t=box.value.trim(); if(!t) return;
+    send({type:'message',text:t}); box.value=''; stopTyping(); box.focus();
+  });
+  function stopTyping(){ if(sentTyping){send({type:'typing',typing:false}); sentTyping=false} clearTimeout(tTimer) }
+  box.addEventListener('input',function(){
+    if(!sentTyping){send({type:'typing',typing:true}); sentTyping=true}
+    clearTimeout(tTimer); tTimer=setTimeout(stopTyping,2000);
+  });
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) send({type:'read'}) });
+  window.addEventListener('focus',function(){ send({type:'read'}) });
+
+  // icebreakers + emoji
+  document.querySelectorAll('.chip-btn').forEach(function(b){b.onclick=function(){box.value=b.textContent; box.focus()}});
+  var emo=document.getElementById('emo');
+  document.getElementById('emoBtn').onclick=function(){emo.hidden=!emo.hidden};
+  emo.querySelectorAll('button').forEach(function(b){b.onclick=function(){box.value+=b.textContent; box.focus()}});
+
+  // online status from the global socket
+  MM.on('presence',function(d){
+    if(d.user_id!==OTHER) return;
+    document.getElementById('dot').className='dot'+(d.online?' on':'');
+    document.getElementById('status').textContent=d.online?'Online':'Last seen just now';
+  });
+});
+</script>
+{% endblock %}

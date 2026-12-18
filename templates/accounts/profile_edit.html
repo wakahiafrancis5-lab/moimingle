@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}Edit profile · MOIMINGLE{% endblock %}
+{% block content %}
+<main class="wrap">
+  <h1>{% if profile.is_complete %}Edit your profile{% else %}Let's set up your profile{% endif %}</h1>
+  <p class="sub" style="color:var(--muted);margin:8px 0 26px">Real photos and an honest bio get the most matches.</p>
+  <form method="post" enctype="multipart/form-data" class="pform" novalidate>
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="photo-row">
+      {% for f in form %}{% if f.name == 'photo1' or f.name == 'photo2' or f.name == 'photo3' %}
+      <label class="uploader" for="{{ f.id_for_label }}">
+        <img class="pv" alt="" {% if f.value %}src="{{ f.value.url }}"{% endif %} {% if not f.value %}hidden{% endif %}>
+        <span class="ph" {% if f.value %}hidden{% endif %}>+<small>{{ f.label }}</small></span>
+        {{ f }}
+      </label>
+      {{ f.errors }}
+      {% endif %}{% endfor %}
+    </div>
+    <div class="grid2">
+      {% for f in form %}{% if f.name != 'photo1' and f.name != 'photo2' and f.name != 'photo3' and f.name != 'interests' and f.name != 'bio' %}
+      <div class="field"><label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{{ f.errors }}</div>
+      {% endif %}{% endfor %}
+    </div>
+    <div class="field"><label for="{{ form.bio.id_for_label }}">About me</label>{{ form.bio }}{{ form.bio.errors }}</div>
+    <div class="field">
+      <label>{{ form.interests.label }}</label>
+      <div class="chips">{% for c in form.interests %}<label class="chip">{{ c.tag }}<span>{{ c.choice_label }}</span></label>{% endfor %}</div>
+      {{ form.interests.errors }}
+    </div>
+    <button class="btn btn-primary" type="submit">Save profile</button>
+  </form>
+  <section class="verify">
+    {% if profile.verified %}<p><span class="vbadge">&#10003;</span> You are verified.</p>
+    {% elif profile.verify_requested %}<p>Verification request sent. We will review your photos soon.</p>
+    {% else %}<p>Get a verified badge so people know you are real. Needs a complete profile and at least 2 photos.</p>
+    <form method="post" action="{% url 'verify_request' %}">{% csrf_token %}<button class="btn btn-ghost" type="submit">Request verified badge</button></form>{% endif %}
+  </section>
+</main>
+<script>
+document.querySelectorAll('.uploader input[type=file]').forEach(function(inp){
+  inp.addEventListener('change',function(){
+    var f=inp.files[0]; if(!f) return;
+    var box=inp.closest('.uploader'), img=box.querySelector('.pv');
+    img.src=URL.createObjectURL(f); img.hidden=false; box.querySelector('.ph').hidden=true;
+  });
+});
+</script>
+{% endblock %}

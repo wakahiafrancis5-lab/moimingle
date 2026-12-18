@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}{{ owner.full_name }} · MOIMINGLE{% endblock %}
+{% block content %}
+<main class="wrap">
+  <article class="pcard">
+    <div class="gallery">
+      {% for ph in p.photos %}<img src="{{ ph.url }}" alt="Photo of {{ owner.full_name }}">{% empty %}<div class="nophoto">No photo yet</div>{% endfor %}
+    </div>
+    <div class="pinfo">
+      <h1>{{ owner.full_name }}{% if p.age %}, {{ p.age }}{% endif %}{% if p.verified %} <span class="vbadge" title="Verified">&#10003;</span>{% endif %}</h1>
+      <p class="meta">{% if p.course %}{{ p.course }}{% endif %}{% if p.year %} &middot; {{ p.get_year_display }}{% endif %}</p>
+      {% if p.hometown %}<p class="meta">From {{ p.hometown }}</p>{% endif %}
+      {% if p.looking_for %}<p class="goal">Looking for {{ p.get_looking_for_display|lower }}</p>{% endif %}
+      {% if p.bio %}<p class="bio">{{ p.bio }}</p>{% endif %}
+      <div class="chips static">{% for i in p.interest_list %}<span class="chip on">{{ i }}</span>{% endfor %}</div>
+      {% if is_match %}<p class="goal" style="background:rgba(122,79,184,.3);color:var(--cream)">You matched. <a href="{% url 'chat_room' is_match.pk %}" style="color:var(--dusk)">Send a message</a></p>
+      {% elif not is_me and not my_swipe %}
+      <div class="cta-row" style="margin-top:22px" id="react" data-id="{{ owner.pk }}">
+        <button class="btn btn-primary" data-act="like">Like back</button>
+        <button class="btn btn-ghost" data-act="pass">Pass</button>
+      </div>
+      <p id="react-msg" class="fine"></p>
+      <script>
+      document.querySelectorAll('#react button').forEach(function(b){b.onclick=async function(){
+        var r=await fetch('/api/swipe/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':'{{ csrf_token }}'},body:JSON.stringify({user_id:document.getElementById('react').dataset.id,action:b.dataset.act})});
+        var d=await r.json(); document.getElementById('react').hidden=true;
+        document.getElementById('react-msg').textContent=d.matched?"It's a match! Open Matches to see them.":(b.dataset.act==='like'?'Liked.':'Passed.');
+      }});
+      </script>
+      {% endif %}
+      {% if is_me %}<a class="btn btn-primary" href="{% url 'profile_edit' %}" style="margin-top:22px">Edit profile</a>{% endif %}
+      {% if not is_me %}
+      <div class="safety">
+        <a href="{% url 'report' owner.pk %}">Report</a>
+        <form method="post" action="{% url 'block' owner.pk %}" onsubmit="return confirm('Block this person? You will not see each other or be able to chat.')">{% csrf_token %}<button type="submit">Block</button></form>
+      </div>
+      {% endif %}
+    </div>
+  </article>
+</main>
+{% endblock %}

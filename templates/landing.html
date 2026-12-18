@@ -1,0 +1,30 @@
+{% extends 'base.html' %}{% load static %}
+{% block content %}
+<section class="hero">
+  <div>
+    <h1>Your person is probably <em>two lecture halls away.</em></h1>
+    <p class="lead">MOIMINGLE is the dating app made only for Moi University students. Swipe, match, and chat in real time, with people who actually walk the same campus.</p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="{% url 'register' %}">Create my account</a>
+      <a class="btn btn-ghost" href="{% url 'login' %}">I already have one</a>
+    </div>
+    <p class="fine">Sign up with your <b>@students.mu.ac.ke</b> email. Nobody else gets in.</p>
+  </div>
+  <div class="photos">
+    <div class="photo a"><img src="{% static 'img/campus.jpg' %}" alt="Two students laughing together on a campus bench"></div>
+    <div class="photo b"><img src="{% static 'img/rooftop.jpg' %}" alt="A couple hugging on a rooftop at sunset"></div>
+    <div class="note">Peter thinks you're a match<small>Go say hi</small></div>
+  </div>
+</section>
+<section class="band">
+  <div class="band-in">
+    <h2>From first swipe to first coffee at the cafeteria.</h2>
+    <div class="steps">
+      <div class="step"><h3>Verify you're a student</h3><p>Only Moi University emails can register, so every profile is a real student.</p></div>
+      <div class="step"><h3>Swipe right on who you like</h3><p>Browse profiles and swipe. If you like someone, they get a notification.</p></div>
+      <div class="step"><h3>Match and chat live</h3><p>When the feeling is mutual, start a real-time conversation.</p></div>
+    </div>
+  </div>
+</section>
+<p class="foot">Made for Moi University students. Be kind, be real.</p>
+{% endblock %}

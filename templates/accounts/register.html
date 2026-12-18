@@ -1,0 +1,24 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}Create account · MOIMINGLE{% endblock %}
+{% block content %}
+<section class="auth">
+  <div class="auth-card">
+    <h1>Join MOIMINGLE</h1>
+    <p class="sub">Use your @students.mu.ac.ke email to get in.</p>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}<ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      {% for f in form %}
+      <div class="field">
+        <label for="{{ f.id_for_label }}">{{ f.label }}</label>
+        {{ f }}
+        {{ f.errors }}
+      </div>
+      {% endfor %}
+      <button class="btn btn-primary btn-block" type="submit">Create account</button>
+    </form>
+    <p class="swap">Already a member? <a href="{% url 'login' %}">Log in</a></p>
+  </div>
+  <div class="auth-art"><img src="{% static 'img/rooftop.jpg' %}" alt=""><p>Campus looks better with someone to share it.</p></div>
+</section>
+{% endblock %}

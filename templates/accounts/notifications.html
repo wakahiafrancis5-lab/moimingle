@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Alerts · MOIMINGLE{% endblock %}
+{% block content %}
+<main class="wrap">
+  <h1>Alerts</h1>
+  <div class="nlist">
+  {% for n in items %}
+    <a class="nitem {% if not n.is_read %}new{% endif %}" href="{{ n.link|default:'#' }}">
+      <b>{{ n.title }}</b>{% if n.message %}<span>{{ n.message }}</span>{% endif %}<small>{{ n.created|timesince }} ago</small>
+    </a>
+  {% empty %}
+    <p style="color:var(--muted);margin-top:20px">Nothing yet. Matches and announcements will show up here.</p>
+  {% endfor %}
+  </div>
+</main>
+{% endblock %}

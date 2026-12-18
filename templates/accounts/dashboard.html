@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard · MOIMINGLE{% endblock %}
+{% block content %}
+<main class="wrap wide">
+  <h1>Admin dashboard</h1>
+  <div class="stats">{% for label, n in stats %}<div class="stat"><b>{{ n }}</b><span>{{ label }}</span></div>{% endfor %}</div>
+
+  <h2 class="sec">Signups, last 14 days</h2>
+  <div class="bars">{% for d in series %}<div class="bar" title="{{ d.label }}: {{ d.n }}"><i style="height:{{ d.h }}%"></i><small>{{ d.n }}</small></div>{% endfor %}</div>
+  <p class="fine">Profiles: {{ men }} men, {{ women }} women, {{ other }} other.</p>
+
+  <h2 class="sec">Open reports ({{ reports|length }})</h2>
+  <div class="nlist">
+  {% for r in reports %}
+    <div class="nitem">
+      <b>{{ r.reported.full_name }} <small>({{ r.reported.email }})</small></b>
+      <span>{{ r.get_reason_display }}{% if r.details %}: {{ r.details }}{% endif %}</span>
+      <small>Reported by {{ r.reporter.email }} {{ r.created|timesince }} ago</small>
+      <form method="post" action="{% url 'dash_report' r.pk %}" class="cta-row" style="margin-top:8px">{% csrf_token %}
+        <button class="btn btn-ghost sm" name="action" value="resolve">Dismiss</button>
+        <button class="btn btn-primary sm" name="action" value="suspend">Suspend user</button>
+        <a class="btn btn-ghost sm" href="{% url 'profile_view' r.reported.pk %}">View profile</a></form>
+    </div>
+  {% empty %}<p style="color:var(--muted)">No open reports.</p>{% endfor %}
+  </div>
+
+  <h2 class="sec">Verification requests</h2>
+  <div class="nlist">
+  {% for p in verifs %}
+    <div class="nitem" style="grid-template-columns:1fr auto;align-items:center"><div><b>{{ p.user.full_name }}</b><br><a href="{% url 'profile_view' p.user.pk %}" style="color:var(--dusk)">Check photos</a></div>
+      <form method="post" action="{% url 'dash_verify' p.pk %}" class="cta-row">{% csrf_token %}
+        <button class="btn btn-primary sm" name="action" value="approve">Approve</button><button class="btn btn-ghost sm" name="action" value="reject">Reject</button></form></div>
+  {% empty %}<p style="color:var(--muted)">No requests.</p>{% endfor %}
+  </div>
+
+  <h2 class="sec">Send an announcement to everyone</h2>
+  <form method="post" action="{% url 'dash_broadcast' %}" class="pform">{% csrf_token %}
+    <div class="field"><label for="t">Title</label><input id="t" name="title" maxlength="100" required></div>
+    <div class="field"><label for="m">Message</label><input id="m" name="message" maxlength="300"></div>
+    <button class="btn btn-primary" type="submit">Send to all users</button>
+  </form>
+
+  <h2 class="sec">Manage</h2>
+  <div class="cta-row">
+    <a class="btn btn-ghost" href="/admin/accounts/ad/add/">Post an ad</a><a class="btn btn-ghost" href="/admin/accounts/ad/">All ads</a>
+    <a class="btn btn-ghost" href="/admin/accounts/user/">Users</a><a class="btn btn-ghost" href="/admin/accounts/report/">All reports</a>
+    <a class="btn btn-ghost" href="/admin/accounts/message/">Messages</a>
+  </div>
+</main>
+{% endblock %}

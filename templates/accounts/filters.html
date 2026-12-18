@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Filters · MOIMINGLE{% endblock %}
+{% block content %}
+<main class="wrap">
+  <h1>Who do you want to see?</h1>
+  <p style="color:var(--muted);margin:8px 0 22px">These filters apply to your Discover deck.</p>
+  <form method="post" class="pform" novalidate>{% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="grid2">{% for f in form %}<div class="field"><label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{{ f.errors }}</div>{% endfor %}</div>
+    <button class="btn btn-primary" type="submit">Save filters</button>
+  </form>
+</main>
+{% endblock %}

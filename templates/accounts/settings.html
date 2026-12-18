@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}Me · MOIMINGLE{% endblock %}
+{% block content %}
+<main class="wrap">
+  <h1>{{ user.full_name }}</h1>
+  <p style="color:var(--muted)">{{ user.email }}</p>
+  <div class="soon" style="margin-top:22px">
+    <a class="tile" href="{% url 'profile_view' user.pk %}"><h3>My profile</h3><p>See how others see you.</p></a>
+    <a class="tile" href="{% url 'profile_edit' %}"><h3>Edit profile</h3><p>Photos, bio, interests, verified badge.</p></a>
+    <a class="tile" href="{% url 'filters' %}"><h3>Discovery filters</h3><p>Age, year and course.</p></a>
+    {% if user.is_staff %}<a class="tile" href="{% url 'dashboard' %}"><h3>Admin dashboard</h3><p>Stats, reports and announcements.</p></a>{% endif %}
+  </div>
+  <h2 class="sec">Blocked people</h2>
+  <div class="nlist">
+    {% for b in blocked %}<div class="nitem" style="grid-template-columns:1fr auto;align-items:center"><b>{{ b.full_name }}</b>
+      <form method="post" action="{% url 'unblock' b.pk %}">{% csrf_token %}<button class="btn btn-ghost sm" type="submit">Unblock</button></form></div>
+    {% empty %}<p style="color:var(--muted)">You have not blocked anyone.</p>{% endfor %}
+  </div>
+  {% if not user.is_superuser %}
+  <h2 class="sec">Delete account</h2>
+  <form method="post" action="{% url 'delete_account' %}" class="pform" onsubmit="return confirm('This permanently deletes your profile, matches and messages. Continue?')">{% csrf_token %}
+    <div class="field"><label for="confirm">Type DELETE to confirm</label><input id="confirm" name="confirm" autocomplete="off"></div>
+    <button class="btn btn-ghost" type="submit" style="border-color:#d4483b;color:#ff9a8a">Delete my account</button>
+  </form>
+  {% endif %}
+</main>
+{% endblock %}

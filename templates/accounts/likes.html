@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Likes · MOIMINGLE{% endblock %}
+{% block content %}
+<main class="wrap wide">
+  <h1>People who like you</h1>
+  <p class="sub" style="color:var(--muted);margin:8px 0 24px">Like them back to match instantly.</p>
+  <div class="pgrid">
+  {% for s in items %}{% with u=s.from_user %}
+    <div class="pt" data-id="{{ u.pk }}">
+      <a href="{% url 'profile_view' u.pk %}">{% if u.profile.main_photo %}<img src="{{ u.profile.main_photo.url }}" alt="">{% else %}<div class="nophoto"></div>{% endif %}</a>
+      <div class="pt-info"><b>{{ u.full_name }}{% if u.profile.age %}, {{ u.profile.age }}{% endif %}</b>
+      <small>{% if s.action == 'super' %}Super liked you{% else %}Liked you{% endif %} {{ s.created|timesince }} ago</small>
+      <div class="cta-row" style="margin-top:8px"><button class="btn btn-primary sm" data-act="like">Like back</button><button class="btn btn-ghost sm" data-act="pass">Pass</button></div></div>
+    </div>
+  {% endwith %}{% empty %}
+    <p style="color:var(--muted)">Nobody yet. Keep your profile fresh and keep swiping.</p>
+  {% endfor %}
+  </div>
+</main>
+<script>
+document.querySelectorAll('.pt button').forEach(function(b){b.onclick=async function(){
+  var box=b.closest('.pt');
+  var r=await fetch('/api/swipe/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':'{{ csrf_token }}'},body:JSON.stringify({user_id:box.dataset.id,action:b.dataset.act})});
+  var d=await r.json();
+  box.querySelector('.pt-info .cta-row').innerHTML=d.matched?'<span class="badge">It\'s a match!</span>':'<span class="badge">'+(b.dataset.act==='like'?'Liked':'Passed')+'</span>';
+}});
+</script>
+{% endblock %}

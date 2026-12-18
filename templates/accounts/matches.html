@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}Matches · MOIMINGLE{% endblock %}
+{% block content %}
+<main class="wrap wide">
+  <h1>Your matches</h1>
+  <div class="pgrid">
+  {% for m, u in people %}
+    <div class="pt">
+      <a href="{% url 'profile_view' u.pk %}">{% if u.profile.main_photo %}<img src="{{ u.profile.main_photo.url }}" alt="">{% else %}<div class="nophoto"></div>{% endif %}</a>
+      <div class="pt-info"><b>{{ u.full_name }}{% if u.profile.age %}, {{ u.profile.age }}{% endif %}</b><small>Matched {{ m.created|timesince }} ago</small>
+      <a class="btn btn-primary sm" style="margin-top:8px;text-align:center" href="{% url 'chat_room' m.pk %}">Message</a></div>
+    </div>
+  {% empty %}
+    <p style="color:var(--muted)">No matches yet. <a href="{% url 'discover' %}" style="color:var(--dusk)">Start swiping</a>.</p>
+  {% endfor %}
+  </div>
+</main>
+{% endblock %}

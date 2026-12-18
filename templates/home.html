@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Home · MOIMINGLE{% endblock %}
+{% block content %}
+<main class="wrap wide">
+  <div class="hello">
+    <div>
+      <h1>Hey {{ user.full_name|default:user.email }}.</h1>
+      <p style="color:var(--muted);margin-top:10px;font-size:1.1rem">Ready to meet someone from campus?</p>
+      <div class="cta-row" style="margin-top:18px">
+        <a class="btn btn-primary" href="{% url 'discover' %}">Start swiping</a>
+        <a class="btn btn-ghost" href="{% url 'likes' %}">{{ like_count }} like{{ like_count|pluralize }} waiting</a>
+        <a class="btn btn-ghost" href="{% url 'matches' %}">{{ match_count }} match{{ match_count|pluralize:"es" }}</a>
+      </div>
+      <div class="meter" title="Profile strength"><i style="width:{{ profile.completeness }}%"></i></div>
+      <p class="fine">Profile strength: {{ profile.completeness }}%{% if profile.completeness < 100 %}. <a href="{% url 'profile_edit' %}" style="color:var(--dusk)">Add more</a>{% endif %}</p>
+    </div>
+    {% if profile.main_photo %}<a href="{% url 'profile_view' user.pk %}"><img class="me" src="{{ profile.main_photo.url }}" alt="Your photo"></a>{% endif %}
+  </div>
+
+  {% if ads %}
+  <h2 class="sec">From campus</h2>
+  <div class="ads">
+    {% for ad in ads %}
+    <a class="ad" {% if ad.link_url %}href="{{ ad.link_url }}" target="_blank" rel="noopener"{% endif %}>
+      {% if ad.image %}<img src="{{ ad.image.url }}" alt="">{% endif %}
+      <div><b>{{ ad.title }}</b><span>{{ ad.text }}</span><small>{% if ad.sponsor %}Sponsored by {{ ad.sponsor }}{% else %}Sponsored{% endif %}</small></div>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <h2 class="sec">Latest alerts</h2>
+  <div class="nlist">
+    {% for n in recent %}<a class="nitem {% if not n.is_read %}new{% endif %}" href="{{ n.link|default:'/notifications/' }}"><b>{{ n.title }}</b><span>{{ n.message }}</span></a>{% empty %}<p style="color:var(--muted)">No alerts yet.</p>{% endfor %}
+  </div>
+</main>
+{% endblock %}

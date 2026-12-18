@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Report · MOIMINGLE{% endblock %}
+{% block content %}
+<main class="wrap">
+  <h1>Report {{ target.full_name }}</h1>
+  <p style="color:var(--muted);margin:8px 0 22px">Reports are private. Our team will look into it. You can also block them.</p>
+  <form method="post" class="pform">{% csrf_token %}
+    <div class="field"><label for="reason">What happened?</label>
+      <select id="reason" name="reason" required><option value="">Choose a reason...</option>{% for v,l in reasons %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="details">Details (optional)</label><textarea id="details" name="details" rows="4" maxlength="500"></textarea></div>
+    <button class="btn btn-primary" type="submit">Send report</button>
+  </form>
+</main>
+{% endblock %}
